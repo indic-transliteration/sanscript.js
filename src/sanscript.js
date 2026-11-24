@@ -339,6 +339,8 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             virama         : toScheme.virama["्"],
             toSchemeA      : toScheme.vowels["अ"],
             fromSchemeA    : fromScheme.vowels["अ"],
+            // ॐ is often spelled just like ओ + ं (e.g. "oṃ" in IAST).
+            ambiguousOm    : fromScheme.vowels["ओ"] + (fromScheme.yogavaahas || {})["ं"],
             from           : from,
             to             : to,
         };
@@ -406,7 +408,9 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     break;
                 }
                 skippingTrans = skippingSGML || toggledTrans;
-                if ((tempLetter = letters[token]) !== undefined && !skippingTrans) {
+                // After a consonant, an ambiguous ॐ can only be a vowel mark.
+                const isVowelMark = hadConsonant && token === map.ambiguousOm;
+                if ((tempLetter = letters[token]) !== undefined && !skippingTrans && !isVowelMark) {
                     if (toRoman) {
                         buf.push(tempLetter);
                     } else {
