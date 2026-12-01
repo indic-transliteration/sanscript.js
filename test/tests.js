@@ -656,6 +656,16 @@ QUnit.test("Brahmic letters longer than one code unit", function () {
     nukta("ड़", "ṛa", "nukta");
 });
 
+QUnit.test("Om after a consonant", function () {
+    [["iast", "goṃ"], ["iso", "gōṁ"], ["wx", "goM"], ["itrans_dravidian", "gOM"], ["hk_dravidian", "gOM"]].forEach(function ([scheme, text]) {
+        transHelper(scheme, "devanagari")(text, "गों", scheme);
+        transHelper("devanagari", scheme)("गों", text, scheme);
+    });
+    transHelper("iast", "devanagari")("oṃ govindoṃ", "ॐ गोविन्दों", "Om at the start of a word");
+    transHelper("iast", "kannada")("goṃ", "ಗೋಂ", "Kannada");
+    transHelper("itrans", "devanagari")("OM", "ॐ", "ITRANS om");
+});
+
 QUnit.test("Transliterate wordwise", function () {
     QUnit.assert.equal(Sanscript.transliterateWordwise("रामो दाशरथिर् यदि", "devanagari", "iso").toString(), [["रामो", "rāmō"], ["दाशरथिर्", "dāśarathir"], ["यदि", "yadi"]].toString(), "wordwise");
 });
