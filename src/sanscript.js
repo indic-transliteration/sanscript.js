@@ -347,6 +347,18 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
     };
 
     /**
+     * Join the values of a scheme category (e.g. accents) into the body of a
+     * regular expression character class. Values such as "\\" or "^" in
+     * slp1_accented must be escaped there.
+     *
+     * @param category  an object whose values are the characters to match
+     * @return          the escaped character class body
+     */
+    const charClass = function (category) {
+        return Object.values(category).join("").replace(/[\\\]^-]/g, "\\$&");
+    };
+
+    /**
      * Transliterate from a romanized script.
      *
      * @param data     the string to transliterate
@@ -451,7 +463,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         let result = buf.join("");
         const toScheme = schemes[map.to];
         if (!toRoman && Object.keys(map.accents).length > 0) {
-            const pattern = new RegExp(`([${Object.values(map.accents).join("")}])([${Object.values(toScheme['yogavaahas']).join("")}])`, "g");
+            const pattern = new RegExp(`([${charClass(map.accents)}])([${charClass(toScheme['yogavaahas'])}])`, "g");
             result = result.replace(pattern, "$2$1");
         }
 
@@ -481,7 +493,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const toScheme = schemes[map.to];
 
         if (toRoman && Object.keys(map.accents).length > 0) {
-            const pattern = new RegExp(`([${Object.values(toScheme['yogavaahas']).join("")}])([${Object.values(map.accents).join("")}])`, "g");
+            const pattern = new RegExp(`([${charClass(toScheme['yogavaahas'])}])([${charClass(map.accents)}])`, "g");
             data = data.replace(pattern, "$2$1");
         }
 

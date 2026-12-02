@@ -603,6 +603,14 @@ QUnit.test("Accent", function () {
     const h = transHelper("iast", "devanagari");
     h("tuvé asuryàṃ vásavo ní r̥ṇvan", "तुवे꣡ असुर्यं᳡ व꣡सवो नि꣡ ऋण्वन्");
 
+    // slp1_accented uses "\\" and "^" for accents, which have to be escaped in
+    // the RegExp that moves accents past yogavahas
+    const s = transHelper("devanagari", "slp1_accented");
+    s("अ॒ग्निमी॑ळे", "a\\gnimI̭Le");
+    s("राम", "rAma", "No accent");
+    const k = transHelper("gurmukhi", "slp1_accented");
+    k("ਰਾਮ", "rAma", "Other Brahmic scheme");
+
     const g = transHelper("devanagari", "tamil_superscripted");
     g("अ॒ग्निमी॑ले पु॒रोहि॑तम्", "அ॒க்³நிமீ॑லே பு॒ரோஹி॑தம்");
     g("ग्नि॒ गि॑ जु खा", "க்³நி॒ கி॑³ ஜு கா²");
