@@ -478,13 +478,16 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
      * @param options  transliteration options
      * @return         the finished string
      */
-    const transliterateBrahmic = function (data, map, _options) {
+    const transliterateBrahmic = function (data, map, options) {
         const buf = [];
         const consonants = map.consonants;
         const letters = map.letters;
         const marks = map.marks;
         const maxTokenLength = map.maxTokenLength;
+        const optSyncope = options.syncope;
         const toRoman = map.toRoman;
+        // Digits, dandas and the like end a word, as non-letters do
+        const symbols = new Set(Object.values(schemes[map.from]["symbols"] || {}));
 
         let danglingHash = false;
         let hadRomanConsonant = false;
@@ -516,7 +519,9 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     danglingHash = true;
                 }
                 if (hadRomanConsonant) {
-                    buf.push(map.toSchemeA);
+                    if (!optSyncope) {
+                        buf.push(map.toSchemeA);
+                    }
                     hadRomanConsonant = false;
                 }
                 continue;
@@ -534,7 +539,11 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     danglingHash = false;
                 }
                 if (hadRomanConsonant) {
-                    buf.push(map.toSchemeA);
+                    // With syncope, a consonant at the end of a word keeps
+                    // no implicit "a", as in Hindi: राज → rAj.
+                    if (!optSyncope || (letters[L] !== undefined && !symbols.has(L))) {
+                        buf.push(map.toSchemeA);
+                    }
                     hadRomanConsonant = false;
                 }
 
@@ -548,7 +557,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                 }
             }
         }
-        if (hadRomanConsonant) {
+        if (hadRomanConsonant && !optSyncope) {
             buf.push(map.toSchemeA);
         }
         return buf.join("");

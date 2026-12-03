@@ -513,6 +513,25 @@ QUnit.test("Hindi-style transliteration", function () {
     f("rAj ke lie", "राज के लिए");
 });
 
+QUnit.test("Hindi-style transliteration to Roman", function () {
+    const f = transHelper("devanagari", "itrans", {syncope : true});
+    f("चाय", "chAy");
+    f("करण", "karaN");
+    f("राज के लिए", "rAj ke lie");
+    f("कमल, नमक।", "kamal, namak|");
+    // Only a consonant at the end of a word loses its "a"
+    f("कंस", "kaMs");
+    f("नमः", "namaH");
+    f("कई", "kaI");
+    f("सत्", "sat");
+    f("राम##राम##राम", "rAmरामrAm");
+    // Every Roman scheme drops the same "a"
+    QUnit.assert.equal(Sanscript.t("अजय", "devanagari", "iast", {syncope : true}), "ajay");
+    QUnit.assert.equal(Sanscript.t("अजय", "devanagari", "hk", {syncope : true}), "ajay");
+    QUnit.assert.equal(Sanscript.t("राज", "devanagari", "iso", {syncope : true}), "rāj");
+    QUnit.assert.equal(Sanscript.t("अजय", "devanagari", "iast"), "ajaya");
+});
+
 QUnit.test("Skipping SGML", function () {
     const f1 = transHelper("hk", "devanagari");
     const f2 = transHelper("hk", "devanagari", {skip_sgml : false});
