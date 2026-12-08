@@ -77,7 +77,7 @@ const data = {
         vowels     : "ਅ ਆ ਇ ਈ ਉ ਊ ਏ ਐ ਓ ਔ",
         marks      : "ਕ ਖਾ ਗਿ ਘੀ ਙੁ ਚੂ ਟੇ ਠੈ ਡੋ ਢੌ ਣਂ ਤਃ ਥ੍",
         consonants : "ਕ ਖ ਗ ਘ ਙ ਚ ਛ ਜ ਝ ਞ ਟ ਠ ਡ ਢ ਣ ਤ ਥ ਦ ਧ ਨ ਪ ਫ ਬ ਭ ਮ",
-        other      : "ਯ ਰ ਲ ਵ ਸ਼ ष ਸ ਹ ਲ਼",
+        other      : "ਯ ਰ ਲ ਵ ਸ਼ ਸ਼਼ ਸ ਹ ਲ਼",
         symbols    : "ੴ । ॥ ੦ ੧ ੨ ੩ ੪ ੫ ੬ ੭ ੮ ੯",
         putra      : "ਪੁਤ੍ਰ",
         naraIti    : "ਨਰ ਇਤਿ",
@@ -97,7 +97,7 @@ const data = {
         vowels     : "a ā i ī u ū ṛ ṝ ḷ ḹ e ai o au",
         marks      : "ka khā gi ghī ṅu cū chṛ jṝ jhḷ ñḹ ṭe ṭhai ḍo ḍhau ṇaṃ taḥ th",
         consonants : "ka kha ga gha ṅa ca cha ja jha ña ṭa ṭha ḍa ḍha ṇa ta tha da dha na pa pha ba bha ma",
-        other      : "ya ra la va śa ṣa sa ha l̤a",
+        other      : "ya ra la va śa ṣa sa ha ḻa",
         symbols    : "oṃ | || 0 1 2 3 4 5 6 7 8 9",
         putra      : "putra",
         naraIti    : "nara iti",
@@ -620,7 +620,7 @@ QUnit.test("Accent", function () {
     f("ta\\'M ta\\'.m ta\\'.n ta\\_M ta\\_.m ta\\_.n ta\\`M ta\\`.m ta\\`.n", "तं॑ तं॑ तं॑ तं॒ तं॒ तं॒ तं॒ तं॒ तं॒", "Accent + anusvara");
 
     const h = transHelper("iast", "devanagari");
-    h("tuvé asuryàṃ vásavo ní r̥ṇvan", "तुवे꣡ असुर्यं᳡ व꣡सवो नि꣡ ऋण्वन्");
+    h("tuvé asuryàṃ vásavo ní r̥ṇvan", "तुवे᳓ असुर्यं᳙ व᳓सवो नि᳓ ऋण्वन्");
 
     // slp1_accented uses "\\" and "^" for accents, which have to be escaped in
     // the RegExp that moves accents past yogavahas
@@ -695,4 +695,11 @@ QUnit.test("Om after a consonant", function () {
 
 QUnit.test("Transliterate wordwise", function () {
     QUnit.assert.equal(Sanscript.transliterateWordwise("रामो दाशरथिर् यदि", "devanagari", "iso").toString(), [["रामो", "rāmō"], ["दाशरथिर्", "dāśarathir"], ["यदि", "yadi"]].toString(), "wordwise");
+});
+
+QUnit.test("Decomposed NFD Brahmic alternates", function () {
+    transHelper("bengali", "devanagari")("রাজবাড়ী".normalize("NFD"), "राजवाड़ी", "Bengali NFD nukta");
+    transHelper("bengali", "devanagari")("তেবারিয়া".normalize("NFD"), "तेवारिय़ा", "Bengali NFD yya");
+    transHelper("kannada", "devanagari")("ಕೋ".normalize("NFD"), "को", "Kannada NFD vowel sign");
+    transHelper("oriya", "devanagari")("ପଡ଼ିବ".normalize("NFD"), "पड़िब", "Oriya NFD nukta");
 });
