@@ -115,6 +115,6 @@
   },
   "dependencies": {
     "@indic-transliteration/common_maps": "^1.0.2",
-    "toml": "^2.3.6"
+    "toml": "^5.0.1"
   }
 }
