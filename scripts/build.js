@@ -41,28 +41,26 @@ async function main () {
     devanagariVowelToMarks = JSON.stringify(toml.parse(devanagariVowelToMarks));
 
 
-    // Get file handle for sanscript.js
-    let out;
-    try {
-        out = await fsp.open(
-            path.join(rootDir, "sanscript.es6.js"), "w",
-        );
-        out.write("const schemes = {};\n");
-        for (const [scheme, contents] of bfiles) {
-            out.write(`schemes.${scheme} = ${contents.toString().trim()};\n`);
-        }
-        for (const [scheme, contents] of rfiles) {
-            out.write(`schemes.${scheme} = ${contents.toString().trim()};\n`);
-        }
-        out.write(`const devanagariVowelToMarks = ${devanagariVowelToMarks};`);
-        // Write the code to the output file
-        out.write(await fsp.readFile(
-            path.join(rootDir, "src", "sanscript.js"),
-        ));
-    } finally {
-        if (out !== undefined)
-            await out.close();
+    // Assemble and write sanscript.es6.js
+    const chunks = ["const schemes = {};\n"];
+    for (const [scheme, contents] of bfiles) {
+        chunks.push(`schemes.${scheme} = ${contents.toString().trim()};\n`);
     }
+    for (const [scheme, contents] of rfiles) {
+        chunks.push(`schemes.${scheme} = ${contents.toString().trim()};\n`);
+    }
+    chunks.push(`const devanagariVowelToMarks = ${devanagariVowelToMarks};`);
+    chunks.push(await fsp.readFile(
+        path.join(rootDir, "src", "sanscript.js"),
+        "utf8",
+    ));
+    await fsp.writeFile(
+        path.join(rootDir, "sanscript.es6.js"),
+        chunks.join(""),
+    );
 }
 
-main().catch(console.error);
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});
