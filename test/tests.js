@@ -703,3 +703,8 @@ QUnit.test("Decomposed NFD Brahmic alternates", function () {
     transHelper("kannada", "devanagari")("ಕೋ".normalize("NFD"), "को", "Kannada NFD vowel sign");
     transHelper("oriya", "devanagari")("ପଡ଼ିବ".normalize("NFD"), "पड़िब", "Oriya NFD nukta");
 });
+
+QUnit.test("Avestan inherent a", function () {
+    transHelper("devanagari", "avestan")("कमलम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨", "Inherent a once");
+    transHelper("devanagari", "avestan")("कमलम् अग्निः क्षत्रं ज्ञानम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨 𐬀𐬔𐬥𐬌𐬵 𐬐𐬴𐬀𐬙𐬭𐬀𐬩 𐬘𐬦𐬁𐬥𐬀𐬨", "Sentence");
+});

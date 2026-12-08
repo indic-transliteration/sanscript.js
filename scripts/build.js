@@ -12,7 +12,7 @@ async function main () {
         ["brahmic", "roman"].map(async (x) => {
             const dirpath = path.join(rootDir, "node_modules", "@indic-transliteration", "common_maps", x);
             const paths = [];
-            for (const filename of await fsp.readdir(dirpath)) {
+            for (const filename of (await fsp.readdir(dirpath)).sort()) {
                 paths.push([filename, path.join(dirpath, filename)]);
             }
             return paths;
