@@ -106,7 +106,7 @@
   },
   "homepage": "https://github.com/indic-transliteration/sanscript.js#readme",
   "devDependencies": {
-    "@babel/cli": "^7.21.0",
+    "@babel/cli": "^8.1.5",
     "@babel/core": "^7.21.0",
     "@babel/preset-env": "^7.20.2",
     "ajv-cli": "^5.0.0",
