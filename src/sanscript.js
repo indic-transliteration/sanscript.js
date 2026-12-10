@@ -370,15 +370,15 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
      * @return           the token index
      */
     const makeTokenIndex = function (maxLength, ...maps) {
-        const tokens = new Set();
-        const longestByFirstChar = new Map();
+        const tokens = Object.create(null);
+        const longestByFirstChar = Object.create(null);
         for (const m of maps) {
             for (const key of Object.keys(m)) {
                 if (key.length > 0 && key.length <= maxLength) {
-                    tokens.add(key);
+                    tokens[key] = true;
                     const first = key.charAt(0);
-                    if (!(longestByFirstChar.get(first) >= key.length)) {
-                        longestByFirstChar.set(first, key.length);
+                    if (!(longestByFirstChar[first] >= key.length)) {
+                        longestByFirstChar[first] = key.length;
                     }
                 }
             }
@@ -398,17 +398,21 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
      */
     const matchToken = function (index, data, pos) {
         const first = data.charAt(pos);
-        let len = index.longestByFirstChar.get(first);
+        let len = index.longestByFirstChar[first];
         if (len === undefined) {
             return undefined;
         }
+        if (len === 1) {
+            // The only token starting with this character is the character.
+            return first;
+        }
         for (; len > 1; len--) {
             const token = data.substr(pos, len);
-            if (index.tokens.has(token)) {
+            if (index.tokens[token] === true) {
                 return token;
             }
         }
-        return index.tokens.has(first) ? first : undefined;
+        return index.tokens[first] === true ? first : undefined;
     };
 
     /**
@@ -600,14 +604,14 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         }
         const tokenIndex = map.brahmicTokens;
 
-        for (let i = 0, L; i < data.length; i += L.length) {
+        const dataLength = data.length;
+        for (let i = 0; i < dataLength;) {
             // Find the longest token in our map. A letter may be longer than one
             // UTF-16 code unit (e.g. Grantha) or one code point (e.g. nukta).
             // Anything else is taken one code unit at a time.
-            L = matchToken(tokenIndex, data, i);
-            if (L === undefined) {
-                L = data.charAt(i);
-            }
+            const token = matchToken(tokenIndex, data, i);
+            const L = token === undefined ? data.charAt(i) : token;
+            i += L.length;
 
             // Toggle transliteration state
             if (L === "#") {
