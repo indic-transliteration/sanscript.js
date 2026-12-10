@@ -144,8 +144,10 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
     // Set of names of schemes
     const romanSchemes = {};
 
-    // object cache
-    let cache = {};
+    // Maps built by makeMap(), one per from/to pair, each with the options
+    // and scheme objects it was built from: {from: {to: {map, options,
+    // fromScheme, toScheme}}}. A map is reused only if all of these match.
+    const cache = {};
 
     /**
      * Add a Brahmic scheme to Sanscript.
@@ -359,6 +361,57 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
     };
 
     /**
+     * Index the tokens of the given maps for matchToken(): the set of tokens
+     * at most `maxLength` UTF-16 code units long, and for each first
+     * character, the length of the longest token that starts with it.
+     *
+     * @param maxLength  the longest token length to consider
+     * @param maps       objects whose own keys are the tokens
+     * @return           the token index
+     */
+    const makeTokenIndex = function (maxLength, ...maps) {
+        const tokens = new Set();
+        const longestByFirstChar = new Map();
+        for (const m of maps) {
+            for (const key of Object.keys(m)) {
+                if (key.length > 0 && key.length <= maxLength) {
+                    tokens.add(key);
+                    const first = key.charAt(0);
+                    if (!(longestByFirstChar.get(first) >= key.length)) {
+                        longestByFirstChar.set(first, key.length);
+                    }
+                }
+            }
+        }
+        return {tokens, longestByFirstChar};
+    };
+
+    /**
+     * Return the longest token that starts at `pos`. Only lengths up to the
+     * longest token beginning with that character are tried, so most
+     * positions need one or two lookups instead of one per possible length.
+     *
+     * @param index  a token index from makeTokenIndex()
+     * @param data   the string being transliterated
+     * @param pos    the position to match at
+     * @return       the token, or undefined if no token starts at `pos`
+     */
+    const matchToken = function (index, data, pos) {
+        const first = data.charAt(pos);
+        let len = index.longestByFirstChar.get(first);
+        if (len === undefined) {
+            return undefined;
+        }
+        for (; len > 1; len--) {
+            const token = data.substr(pos, len);
+            if (index.tokens.has(token)) {
+                return token;
+            }
+        }
+        return index.tokens.has(first) ? first : undefined;
+    };
+
+    /**
      * Transliterate from a romanized script.
      *
      * @param data     the string to transliterate
@@ -379,9 +432,6 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const virama = map.virama;
 
         let hadConsonant = false;
-        let tempLetter;
-        let tempMark;
-        let tokenBuffer = "";
 
         // Transliteration state. It's controlled by these values:
         // - `skippingSGML`: are we in SGML?
@@ -396,17 +446,82 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         let skippingTrans = false;
         let toggledTrans = false;
 
-        for (let i = 0, L; (L = data.charAt(i)) || tokenBuffer; i++) {
-            // Fill the token buffer, if possible.
-            const difference = maxTokenLength - tokenBuffer.length;
-            if (difference > 0 && i < dataLength) {
-                tokenBuffer += L;
-                if (difference > 1) {
-                    continue;
+        // Push a token found in `letters`, handling the implicit vowel.
+        const pushLetter = function (token, letter) {
+            if (toRoman) {
+                buf.push(letter);
+            } else {
+                // Ignore 'a' and force vowels to appear as marks if we've
+                // just seen a consonant.
+                if (hadConsonant) {
+                    const mark = marks[token];
+                    if (mark) {
+                        buf.push(mark);
+                    } else if (token !== map.fromSchemeA) {
+                        buf.push(virama);
+                        buf.push(letter);
+                    }
+                } else {
+                    buf.push(letter);
+                }
+                hadConsonant = token in consonants;
+            }
+        };
+
+        // Push a character that is not transliterated.
+        const pushOther = function (token) {
+            if (hadConsonant) {
+                hadConsonant = false;
+                if (!optSyncope) {
+                    buf.push(virama);
                 }
             }
+            buf.push(token);
+        };
 
-            // Match all token substrings to our map.
+        if (map.romanTokens === undefined) {
+            map.romanTokens = makeTokenIndex(maxTokenLength, letters);
+        }
+        const tokenIndex = map.romanTokens;
+
+        // `pos` is where the next token starts. (The scanner used to copy the
+        // next `maxTokenLength` characters into a buffer, which was always
+        // data.substr(pos, maxTokenLength), so we read `data` directly.)
+        let pos = 0;
+        while (pos < dataLength) {
+            const L = data.charAt(pos);
+
+            // Fast path: ordinary text, outside SGML and toggled regions.
+            // Take the longest token in `letters` that starts here.
+            if (!skippingSGML && !toggledTrans && L !== "<" && L !== "#") {
+                let token = matchToken(tokenIndex, data, pos);
+
+                // After a consonant, an ambiguous ॐ can only be a vowel mark,
+                // so take the longest shorter token instead.
+                if (token !== undefined && hadConsonant && token === map.ambiguousOm) {
+                    token = undefined;
+                    for (let len = map.ambiguousOm.length - 1; len > 0; len--) {
+                        const shorter = data.substr(pos, len);
+                        if (letters[shorter] !== undefined) {
+                            token = shorter;
+                            break;
+                        }
+                    }
+                }
+
+                if (token !== undefined) {
+                    pushLetter(token, letters[token]);
+                    pos += token.length;
+                } else {
+                    pushOther(L);
+                    pos += 1;
+                }
+                continue;
+            }
+
+            // Slow path: SGML, toggled regions and their markers ("<", ">",
+            // "##"). Try every token length, longest first.
+            const tokenBuffer = data.substr(pos, maxTokenLength);
             for (let j = 0; j < maxTokenLength; j++) {
                 const token = tokenBuffer.substr(0, maxTokenLength - j);
 
@@ -416,44 +531,20 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     skippingSGML = optSkipSGML;
                 } else if (token === "##") {
                     toggledTrans = !toggledTrans;
-                    tokenBuffer = tokenBuffer.substr(2);
+                    pos += 2;
                     break;
                 }
                 skippingTrans = skippingSGML || toggledTrans;
                 // After a consonant, an ambiguous ॐ can only be a vowel mark.
                 const isVowelMark = hadConsonant && token === map.ambiguousOm;
-                if ((tempLetter = letters[token]) !== undefined && !skippingTrans && !isVowelMark) {
-                    if (toRoman) {
-                        buf.push(tempLetter);
-                    } else {
-                        // Handle the implicit vowel. Ignore 'a' and force
-                        // vowels to appear as marks if we've just seen a
-                        // consonant.
-                        if (hadConsonant) {
-                            if ((tempMark = marks[token])) {
-                                buf.push(tempMark);
-                            } else if (token !== map.fromSchemeA) {
-                                buf.push(virama);
-                                buf.push(tempLetter);
-                            }
-                        } else {
-                            buf.push(tempLetter);
-                        }
-                        hadConsonant = token in consonants;
-                    }
-                    tokenBuffer = tokenBuffer.substr(maxTokenLength - j);
+                const letter = letters[token];
+                if (letter !== undefined && !skippingTrans && !isVowelMark) {
+                    pushLetter(token, letter);
+                    pos += token.length;
                     break;
                 } else if (j === maxTokenLength - 1) {
-                    if (hadConsonant) {
-                        hadConsonant = false;
-                        if (!optSyncope) {
-                            buf.push(virama);
-                        }
-                    }
-                    buf.push(token);
-                    tokenBuffer = tokenBuffer.substr(1);
-                    // 'break' is redundant here, "j == ..." is true only on
-                    // the last iteration.
+                    pushOther(token);
+                    pos += 1;
                 }
             }
         }
@@ -463,8 +554,10 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         let result = buf.join("");
         const toScheme = schemes[map.to];
         if (!toRoman && Object.keys(map.accents).length > 0) {
-            const pattern = new RegExp(`([${charClass(map.accents)}])([${charClass(toScheme['yogavaahas'])}])`, "g");
-            result = result.replace(pattern, "$2$1");
+            if (map.accentPattern === undefined) {
+                map.accentPattern = new RegExp(`([${charClass(map.accents)}])([${charClass(toScheme['yogavaahas'])}])`, "g");
+            }
+            result = result.replace(map.accentPattern, "$2$1");
         }
 
         return result;
@@ -496,18 +589,24 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const toScheme = schemes[map.to];
 
         if (toRoman && Object.keys(map.accents).length > 0) {
-            const pattern = new RegExp(`([${charClass(toScheme['yogavaahas'])}])([${charClass(map.accents)}])`, "g");
-            data = data.replace(pattern, "$2$1");
+            if (map.accentPattern === undefined) {
+                map.accentPattern = new RegExp(`([${charClass(toScheme['yogavaahas'])}])([${charClass(map.accents)}])`, "g");
+            }
+            data = data.replace(map.accentPattern, "$2$1");
         }
+
+        if (map.brahmicTokens === undefined) {
+            map.brahmicTokens = makeTokenIndex(maxTokenLength, marks, letters);
+        }
+        const tokenIndex = map.brahmicTokens;
 
         for (let i = 0, L; i < data.length; i += L.length) {
             // Find the longest token in our map. A letter may be longer than one
             // UTF-16 code unit (e.g. Grantha) or one code point (e.g. nukta).
-            for (let j = maxTokenLength; j > 0; j--) {
-                L = data.substr(i, j);
-                if (marks[L] !== undefined || letters[L] !== undefined) {
-                    break;
-                }
+            // Anything else is taken one code unit at a time.
+            L = matchToken(tokenIndex, data, i);
+            if (L === undefined) {
+                L = data.charAt(i);
             }
 
             // Toggle transliteration state
@@ -577,9 +676,14 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             from = Sanscript.detect(data).toLowerCase();
         }
         options = options || {};
-        const cachedOptions = cache.options || {};
+        const cached = (cache[from] || {})[to];
+        const cachedOptions = cached ? cached.options : {};
         const defaults = Sanscript.defaults;
-        let hasPriorState = (cache.from === from && cache.to === to);
+        // A scheme replaced with addBrahmicScheme() or addRomanScheme()
+        // needs a new map.
+        let hasPriorState = cached !== undefined &&
+            cached.fromScheme === Sanscript.schemes[from] &&
+            cached.toScheme === Sanscript.schemes[to];
         let map;
 
         // Here we simultaneously build up an `options` object and compare
@@ -602,14 +706,15 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         }
 
         if (hasPriorState) {
-            map = cache.map;
+            map = cached.map;
         } else {
             map = makeMap(from, to, options);
-            cache = {
-                from    : from,
-                map     : map,
-                options : options,
-                to      : to,
+            cache[from] = cache[from] || {};
+            cache[from][to] = {
+                map        : map,
+                options    : options,
+                fromScheme : Sanscript.schemes[from],
+                toScheme   : Sanscript.schemes[to],
             };
         }
 

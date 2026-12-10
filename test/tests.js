@@ -708,3 +708,26 @@ QUnit.test("Avestan inherent a", function () {
     transHelper("devanagari", "avestan")("कमलम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨", "Inherent a once");
     transHelper("devanagari", "avestan")("कमलम् अग्निः क्षत्रं ज्ञानम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨 𐬀𐬔𐬥𐬌𐬵 𐬐𐬴𐬀𐬙𐬭𐬀𐬩 𐬘𐬦𐬁𐬥𐬀𐬨", "Sentence");
 });
+
+// -----------------------------------------------------------------------
+
+QUnit.module("Map cache");
+
+QUnit.test("Alternating scheme pairs", function () {
+    for (let i = 0; i < 2; i++) {
+        transHelper("hk", "devanagari")("nara iti", "नर इति", "hk to devanagari");
+        transHelper("devanagari", "iast")("नर इति", "nara iti", "devanagari to iast");
+    }
+});
+
+QUnit.test("Replacing a scheme", function () {
+    const copy = (x) => JSON.parse(JSON.stringify(x));
+    Sanscript.addRomanScheme("cache_test", copy(Sanscript.schemes.hk));
+    transHelper("cache_test", "devanagari")("kara", "कर", "before replacing");
+    transHelper("iast", "devanagari")("kara", "कर", "another pair in between");
+    const changed = copy(Sanscript.schemes.hk);
+    changed.consonants["क"] = "x";
+    Sanscript.addRomanScheme("cache_test", changed);
+    transHelper("cache_test", "devanagari")("xara", "कर", "after replacing");
+    delete Sanscript.schemes.cache_test;
+});
