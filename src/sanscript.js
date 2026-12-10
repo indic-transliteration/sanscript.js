@@ -630,11 +630,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         if (fromShortcuts) {
             for (const key in fromShortcuts) {
                 const shortcut = fromShortcuts[key];
+                // Use split and join to replace every occurrence, not just the first.
                 if (key.includes(shortcut)) {
                     // An actually long "key" may already exist in the string
-                    data = data.replace(key, shortcut);
+                    data = data.split(key).join(shortcut);
                 }
-                data = data.replace(shortcut, key);
+                data = data.split(shortcut).join(key);
             }
         }
 
@@ -651,9 +652,9 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                 const shortcut = toShortcuts[key];
                 if (shortcut.includes(key)) {
                     // An actually long "shortcut" may already exist in the string
-                    result = result.replace(shortcut, key);
+                    result = result.split(shortcut).join(key);
                 }
-                result = result.replace(key, shortcut);
+                result = result.split(key).join(shortcut);
             }
         }
         if (to === "tamil_superscripted") {

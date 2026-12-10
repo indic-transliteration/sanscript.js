@@ -604,6 +604,15 @@ QUnit.test("Optitrans", function () {
     f("antapH pashyati shankaraH", "अन्तᳶ पश्यति शङ्करः");
 });
 
+QUnit.test("Shortcuts in every word", function () {
+    const f = transHelper("optitrans", "devanagari");
+    f("pancha pancha", "पञ्च पञ्च", "Optitrans to Devanagari");
+    f("pa~ncha pancha", "पञ्च पञ्च", "Long and short form");
+    transHelper("devanagari", "optitrans")("पञ्च सङ्ग पञ्च सङ्ग", "pancha sanga pancha sanga", "Devanagari to Optitrans");
+    transHelper("slp1", "devanagari")("|a |a", "ळ्ह ळ्ह", "SLP1 to Devanagari");
+    transHelper("devanagari", "slp1")("ळ्ह ळ्ह", "|a |a", "Devanagari to SLP1");
+});
+
 QUnit.test("Backslash escape", function () {
     const f = transHelper("itrans", "devanagari");
     f("\\nara", "nअर");
