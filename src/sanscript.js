@@ -253,6 +253,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const toScheme = Sanscript.schemes[to];
 
         const alternates = fromScheme["alternates"] || {};
+        // Tamil-family scripts write ka/kha/ga/gha (etc.) with one letter.
+        // For those, the first consonant listed for a letter is its reading
+        // (க is ka), so later ones must not replace it. Other schemes keep
+        // the last-wins behaviour that existing mappings rely on.
+        const firstSoundWins = ["tamil", "brahmi_tamil", "vattelutu"].includes(from);
+        const primaryConsonants = new Set();
 
         for (const group in fromScheme) {
             if (!{}.hasOwnProperty.call(fromScheme, group)) {
@@ -289,12 +295,18 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                         marks[alts[j]] = T;
                     }
                 } else {
-                    letters[F] = T;
+                    const isConsonant = group === "consonants" || group === "extra_consonants";
+                    if (!(firstSoundWins && isConsonant && primaryConsonants.has(F))) {
+                        letters[F] = T;
+                    }
                     for (j = 0; j < numAlts; j++) {
                         letters[alts[j]] = T;
                     }
-                    if (group === "consonants" || group === "extra_consonants") {
-                        consonants[F] = T;
+                    if (isConsonant) {
+                        if (!(firstSoundWins && primaryConsonants.has(F))) {
+                            consonants[F] = T;
+                            primaryConsonants.add(F);
+                        }
 
                         for (j = 0; j < numAlts; j++) {
                             consonants[alts[j]] = T;

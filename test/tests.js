@@ -718,6 +718,28 @@ QUnit.test("Avestan inherent a", function () {
     transHelper("devanagari", "avestan")("कमलम् अग्निः क्षत्रं ज्ञानम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨 𐬀𐬔𐬥𐬌𐬵 𐬐𐬴𐬀𐬙𐬭𐬀𐬩 𐬘𐬦𐬁𐬥𐬀𐬨", "Sentence");
 });
 
+QUnit.test("Tamil letters shared by several sounds read as the first sound", function () {
+    const iast = transHelper("tamil", "iast");
+    const hk = transHelper("tamil", "hk");
+    const deva = transHelper("tamil", "devanagari");
+    iast("க", "ka", "க to IAST");
+    iast("கங்கை", "kaṅkai", "Issue 25 word to IAST");
+    iast("பக", "paka", "பக to IAST");
+    iast("ட", "ṭa", "ட to IAST");
+    iast("த", "ta", "த to IAST");
+    iast("ப", "pa", "ப to IAST");
+    iast("ச", "ca", "ச to IAST");
+    hk("கங்கை", "kaGkai", "Issue 25 word to HK");
+    hk("பக", "paka", "பக to HK");
+    hk("ட", "Ta", "ட to HK");
+    deva("கங்கை", "कङ्कै", "Issue 25 word to Devanagari");
+    deva("பக", "पक", "பக to Devanagari");
+    deva("த", "त", "த to Devanagari");
+    // Roman to Tamil is unaffected.
+    transHelper("iast", "tamil")("gaṅgai", "கங்கை", "IAST to Tamil");
+    transHelper("iast", "tamil")("bhaga", "பக", "IAST to Tamil, aspirates");
+});
+
 // -----------------------------------------------------------------------
 
 QUnit.module("Map cache");
