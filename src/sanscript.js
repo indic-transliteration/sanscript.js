@@ -250,6 +250,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const tokenLengths = [];
         const marks = {};
         const accents = {};
+        const vowels = {};
         const toScheme = Sanscript.schemes[to];
 
         const alternates = fromScheme["alternates"] || {};
@@ -302,6 +303,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     for (j = 0; j < numAlts; j++) {
                         letters[alts[j]] = T;
                     }
+                    if (group === "vowels") {
+                        vowels[F] = T;
+                        for (j = 0; j < numAlts; j++) {
+                            vowels[alts[j]] = T;
+                        }
+                    }
                     if (isConsonant) {
                         if (!(firstSoundWins && primaryConsonants.has(F))) {
                             consonants[F] = T;
@@ -336,6 +343,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                         console.error(baseVowel, targetAccent, letters);
                     }
                     letters[accentedVowel] = letters[baseVowel].concat(targetAccent);
+                    vowels[accentedVowel] = letters[accentedVowel];
                 }
             }
         }
@@ -345,6 +353,7 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         return {
             consonants     : consonants,
             accents        : accents,
+            vowels         : vowels,
             fromRoman      : fromScheme.isRomanScheme,
             letters        : letters,
             marks          : marks,
@@ -446,8 +455,11 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         const optSyncope = options.syncope;
         const toRoman = map.toRoman;
         const virama = map.virama;
+        const fromIsoToBrahmic = map.from === "iso" && !toRoman;
 
         let hadConsonant = false;
+        let shortAEnd = -1;
+        let hiatusVowelAt = -1;
 
         // Transliteration state. It's controlled by these values:
         // - `skippingSGML`: are we in SGML?
@@ -510,6 +522,40 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             // Fast path: ordinary text, outside SGML and toggled regions.
             // Take the longest token in `letters` that starts here.
             if (!skippingSGML && !toggledTrans && L !== "<" && L !== "#") {
+                // ISO 15919, rule 15: after a short "a", a ":" marks a vowel
+                // hiatus. If the next token is i or u (possibly accented,
+                // NFC or NFD), replace the pending ":" with the independent
+                // vowel. Any other vowel clears the hiatus and falls
+                // through to normal processing.
+                if (fromIsoToBrahmic && pos === hiatusVowelAt) {
+                    let consumedHiatus = false;
+                    const maxLen = Math.min(maxTokenLength, dataLength - pos);
+                    for (let len = maxLen; len > 0; len--) {
+                        const vowel = data.substr(pos, len).toLowerCase().normalize("NFC");
+                        if (map.vowels[vowel] !== undefined) {
+                            hiatusVowelAt = -1;
+                            if (["i", "u", "í", "ì", "ú", "ù"].includes(vowel)) {
+                                buf.pop();
+                                buf.push(letters[vowel]);
+                                pos += len;
+                                consumedHiatus = true;
+                            }
+                            break;
+                        }
+                    }
+                    if (consumedHiatus) {
+                        continue;
+                    }
+                }
+
+                // Pending hiatus colon, immediately after a short "a".
+                if (fromIsoToBrahmic && pos === shortAEnd && L === ":") {
+                    buf.push(":");
+                    hiatusVowelAt = pos + 1;
+                    pos += 1;
+                    continue;
+                }
+
                 let token = matchToken(tokenIndex, data, pos);
 
                 // After a consonant, an ambiguous ॐ can only be a vowel mark,
@@ -528,6 +574,9 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                 if (token !== undefined) {
                     pushLetter(token, letters[token]);
                     pos += token.length;
+                    if (fromIsoToBrahmic && (token === "a" || token === "A")) {
+                        shortAEnd = pos;
+                    }
                 } else {
                     pushOther(L);
                     pos += 1;
@@ -551,12 +600,33 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     break;
                 }
                 skippingTrans = skippingSGML || toggledTrans;
+                // ISO 15919, rule 15 (as in the fast path above).
+                if (fromIsoToBrahmic && !skippingTrans && pos === hiatusVowelAt) {
+                    const vowel = token.toLowerCase().normalize("NFC");
+                    if (map.vowels[vowel] !== undefined) {
+                        hiatusVowelAt = -1;
+                        if (["i", "u", "í", "ì", "ú", "ù"].includes(vowel)) {
+                            buf.pop();
+                            buf.push(letters[vowel]);
+                            pos += token.length;
+                            break;
+                        }
+                    }
+                }
                 // After a consonant, an ambiguous ॐ can only be a vowel mark.
                 const isVowelMark = hadConsonant && token === map.ambiguousOm;
                 const letter = letters[token];
                 if (letter !== undefined && !skippingTrans && !isVowelMark) {
                     pushLetter(token, letter);
                     pos += token.length;
+                    if (fromIsoToBrahmic && (token === "a" || token === "A")) {
+                        shortAEnd = pos;
+                    }
+                    break;
+                } else if (fromIsoToBrahmic && !skippingTrans && token === ":" && pos === shortAEnd) {
+                    buf.push(":");
+                    hiatusVowelAt = pos + 1;
+                    pos += 1;
                     break;
                 } else if (j === maxTokenLength - 1) {
                     pushOther(token);
@@ -600,6 +670,8 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
 
         let danglingHash = false;
         let hadRomanConsonant = false;
+        let afterShortA = false;
+        const toIso = map.to === "iso";
         let temp;
         let skippingTrans = false;
         const toScheme = schemes[map.to];
@@ -639,15 +711,18 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                     }
                     hadRomanConsonant = false;
                 }
+                afterShortA = false;
                 continue;
             } else if (skippingTrans) {
                 buf.push(L);
+                afterShortA = false;
                 continue;
             }
 
             if ((temp = marks[L]) !== undefined) {
                 buf.push(temp);
                 hadRomanConsonant = false;
+                afterShortA = false;
             } else {
                 if (danglingHash) {
                     buf.push("#");
@@ -667,6 +742,15 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
                 if ((temp = letters[L])) {
                     buf.push(temp);
                     hadRomanConsonant = toRoman && (L in consonants);
+                    if (toIso) {
+                        // ISO 15919, rule 15: distinguish vowel hiatus from
+                        // the diphthongs ai and au.
+                        const vowel = map.vowels[L];
+                        if (afterShortA && (vowel === "i" || vowel === "u")) {
+                            buf[buf.length - 1] = ":" + buf[buf.length - 1];
+                        }
+                        afterShortA = hadRomanConsonant || vowel === "a";
+                    }
                 } else {
                     buf.push(L);
                 }
@@ -676,6 +760,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             buf.push(map.toSchemeA);
         }
         return buf.join("");
+    };
+
+    /** Characters that may sit between a Tamil consonant and its superscript digit (single-character marks only). */
+    const tamilSuperscriptMarks = function () {
+        const scheme = schemes["tamil_superscripted"];
+        return Object.values(scheme["vowel_marks"]).filter((x) => x.length === 1).join("") + scheme["virama"]["्"] + "॒॑";
     };
 
     /**
@@ -740,10 +830,21 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             data = data.replace(/\.h/g, "");
             data = data.replace(/\\([^'`_]|$)/g, "##$1##");
         }
+        if (from === "gurmukhi") {
+            // Addak (U+0A71) doubles the next consonant; an aspirate doubles
+            // as its unaspirated counterpart, e.g. ੱਖ = ਕ੍ਖ.
+            const unaspirated = {"ਖ" : "ਕ", "ਘ" : "ਗ", "ਛ" : "ਚ", "ਝ" : "ਜ", "ਠ" : "ਟ", "ਢ" : "ਡ", "ਥ" : "ਤ", "ਧ" : "ਦ", "ਫ" : "ਪ", "ਭ" : "ਬ"};
+            data = data.replace(/\u0A71([\u0A15-\u0A39\u0A59-\u0A5E])/g, (_, c) => (unaspirated[c] || c) + "\u0A4D" + c);
+        }
         if (from === "tamil_superscripted") {
-            const pattern = "([" + Object.values(schemes["tamil_superscripted"]["vowel_marks"]).join("") + schemes["tamil_superscripted"]["virama"]["्"] + "॒॑" + "]+)([²³⁴])";
-            data = data.replace(new RegExp(pattern, "g"), "$2$1");
-            console.error("transliteration from tamil_superscripted not fully implemented!");
+            // Move the digit from after to before a vowel mark / virama. The multi-character
+            // marks that end in a digit (ṛ, ḷ, anusvara...) are kept as they are.
+            const marks = tamilSuperscriptMarks();
+            const keep = Object.values(schemes["tamil_superscripted"]["vowel_marks"]).concat(
+                Object.values(schemes["tamil_superscripted"]["vowels"]),
+                Object.values(schemes["tamil_superscripted"]["yogavaahas"])).filter((x) => x.length > 1 && /[²³⁴]$/.test(x));
+            const pattern = "(" + keep.join("|") + ")|([" + marks + "]+)([²³⁴])";
+            data = data.replace(new RegExp(pattern, "g"), (m, kept, mk, digit) => kept ? kept : digit + mk);
         }
 
         const fromShortcuts = schemes[from]["shortcuts"];
@@ -779,7 +880,8 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             }
         }
         if (to === "tamil_superscripted") {
-            const pattern = "([²³⁴])([" + Object.values(schemes["tamil_superscripted"]["vowel_marks"]).join("") + schemes["tamil_superscripted"]["virama"]["्"] + "॒॑" + "]+)";
+            // The ṛ-type vowel marks contain a digit themselves, so only single-character marks are listed.
+            const pattern = "([²³⁴])([" + tamilSuperscriptMarks() + "]+)";
             result = result.replace(new RegExp(pattern, "g"), "$2$1");
         }
 

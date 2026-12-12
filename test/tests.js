@@ -642,8 +642,24 @@ QUnit.test("Accent", function () {
     const g = transHelper("devanagari", "tamil_superscripted");
     g("अ॒ग्निमी॑ले पु॒रोहि॑तम्", "அ॒க்³நிமீ॑லே பு॒ரோஹி॑தம்");
     g("ग्नि॒ गि॑ जु खा", "க்³நி॒ கி॑³ ஜு கா²");
-    // var gInverse = transHelper('tamil_superscripted', 'devanagari');
-    // gInverse('க்³நி॒ கி॑³ ஜு கா²', "ग्नि॒ गि॑ जु खा");
+    const gInverse = transHelper("tamil_superscripted", "devanagari");
+    gInverse("க்³நி॒ கி॑³ ஜு கா²", "ग्नि॒ गि॑ जु खा");
+
+    // The ṛ mark itself ends in a digit; the voiced/aspirate digit goes after the virama, before the ṛ mark.
+    [
+        ["धृ", "த்⁴ரு²"],
+        ["नृपगृहम्", "ந்ரு²பக்³ரு²ஹம்"],
+        ["गृह", "க்³ரு²ஹ"],
+        ["घृतम्", "க்⁴ரு²தம்"],
+        ["दृष्टि", "த்³ரு²ஷ்டி"],
+        ["बृहस्पति", "ப்³ரு²ஹஸ்பதி"],
+        ["कृष्ण", "க்ரு²ஷ்ண"],
+        ["संस्कृतम्", "ஸம்²ஸ்க்ரு²தம்"],
+        ["गॢ", "க்³லு²"],
+    ].forEach(function ([dev, tam]) {
+        g(dev, tam, "ṛ with digit: " + dev);
+        gInverse(tam, dev, "ṛ with digit, reverse: " + dev);
+    });
 
 });
 
@@ -738,6 +754,22 @@ QUnit.test("Tamil letters shared by several sounds read as the first sound", fun
     // Roman to Tamil is unaffected.
     transHelper("iast", "tamil")("gaṅgai", "கங்கை", "IAST to Tamil");
     transHelper("iast", "tamil")("bhaga", "பக", "IAST to Tamil, aspirates");
+});
+
+QUnit.test("ISO vowel hiatus", function () {
+    transHelper("oriya", "iso")("ବଇବସୁତ ବୈବସୁତ", "ba:ibasuta baibasuta", "Oriya hiatus vs diphthong");
+    transHelper("iso", "oriya")("ba:ibasuta baibasuta", "ବଇବସୁତ ବୈବସୁତ", "ISO to Oriya round-trip");
+    transHelper("devanagari", "iso")("प्रउग प्रौग", "pra:uga prauga", "Devanagari hiatus");
+    transHelper("devanagari", "iso")("अइ अउ ऐ औ कि कु कै कौ", "a:i a:u ai au ki ku kai kau", "Adjacent vowels");
+    transHelper("iso", "devanagari")("a:i a:u ai au ki ku kai kau", "अइ अउ ऐ औ कि कु कै कौ", "ISO to Devanagari");
+    transHelper("iso", "devanagari")("A:I a: a: i a::u", "अइ अ: अ: इ अ::उ", "Boundaries");
+    transHelper("devanagari", "iso")("aइ अi कi", "ai ai kai", "Mixed script is not hiatus");
+    transHelper("iso", "devanagari")("ka:í A:Í", "कइ᳓ अइ᳓", "Accented vowels");
+    transHelper("iso", "devanagari")("ka:í A:Í".normalize("NFD"), "कइ᳓ अइ᳓", "Accented vowels NFD");
+    transHelper("iso", "devanagari")("a:ī a:ū", "अ:ई अ:ऊ", "Other colons stay literal");
+    transHelper("devanagari", "iast")("अइ अउ", "ai au", "IAST has no hiatus colon");
+    transHelper("iast", "devanagari")("a:i", "अ:इ", "IAST colon stays literal");
+    transHelper("iso", "devanagari", {skip_sgml : true})("<a:i>", "<a:i>", "Suspended region unchanged");
 });
 
 // -----------------------------------------------------------------------
