@@ -642,8 +642,24 @@ QUnit.test("Accent", function () {
     const g = transHelper("devanagari", "tamil_superscripted");
     g("अ॒ग्निमी॑ले पु॒रोहि॑तम्", "அ॒க்³நிமீ॑லே பு॒ரோஹி॑தம்");
     g("ग्नि॒ गि॑ जु खा", "க்³நி॒ கி॑³ ஜு கா²");
-    // var gInverse = transHelper('tamil_superscripted', 'devanagari');
-    // gInverse('க்³நி॒ கி॑³ ஜு கா²', "ग्नि॒ गि॑ जु खा");
+    const gInverse = transHelper("tamil_superscripted", "devanagari");
+    gInverse("க்³நி॒ கி॑³ ஜு கா²", "ग्नि॒ गि॑ जु खा");
+
+    // The ṛ mark itself ends in a digit; the voiced/aspirate digit goes after the virama, before the ṛ mark.
+    [
+        ["धृ", "த்⁴ரு²"],
+        ["नृपगृहम्", "ந்ரு²பக்³ரு²ஹம்"],
+        ["गृह", "க்³ரு²ஹ"],
+        ["घृतम्", "க்⁴ரு²தம்"],
+        ["दृष्टि", "த்³ரு²ஷ்டி"],
+        ["बृहस्पति", "ப்³ரு²ஹஸ்பதி"],
+        ["कृष्ण", "க்ரு²ஷ்ண"],
+        ["संस्कृतम्", "ஸம்²ஸ்க்ரு²தம்"],
+        ["गॢ", "க்³லு²"],
+    ].forEach(function ([dev, tam]) {
+        g(dev, tam, "ṛ with digit: " + dev);
+        gInverse(tam, dev, "ṛ with digit, reverse: " + dev);
+    });
 
 });
 
