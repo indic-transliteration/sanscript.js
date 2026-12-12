@@ -718,6 +718,22 @@ QUnit.test("Avestan inherent a", function () {
     transHelper("devanagari", "avestan")("कमलम् अग्निः क्षत्रं ज्ञानम्", "𐬐𐬀𐬨𐬀𐬮𐬀𐬨 𐬀𐬔𐬥𐬌𐬵 𐬐𐬴𐬀𐬙𐬭𐬀𐬩 𐬘𐬦𐬁𐬥𐬀𐬨", "Sentence");
 });
 
+QUnit.test("ISO vowel hiatus", function () {
+    transHelper("oriya", "iso")("ବଇବସୁତ ବୈବସୁତ", "ba:ibasuta baibasuta", "Oriya hiatus vs diphthong");
+    transHelper("iso", "oriya")("ba:ibasuta baibasuta", "ବଇବସୁତ ବୈବସୁତ", "ISO to Oriya round-trip");
+    transHelper("devanagari", "iso")("प्रउग प्रौग", "pra:uga prauga", "Devanagari hiatus");
+    transHelper("devanagari", "iso")("अइ अउ ऐ औ कि कु कै कौ", "a:i a:u ai au ki ku kai kau", "Adjacent vowels");
+    transHelper("iso", "devanagari")("a:i a:u ai au ki ku kai kau", "अइ अउ ऐ औ कि कु कै कौ", "ISO to Devanagari");
+    transHelper("iso", "devanagari")("A:I a: a: i a::u", "अइ अ: अ: इ अ::उ", "Boundaries");
+    transHelper("devanagari", "iso")("aइ अi कi", "ai ai kai", "Mixed script is not hiatus");
+    transHelper("iso", "devanagari")("ka:í A:Í", "कइ᳓ अइ᳓", "Accented vowels");
+    transHelper("iso", "devanagari")("ka:í A:Í".normalize("NFD"), "कइ᳓ अइ᳓", "Accented vowels NFD");
+    transHelper("iso", "devanagari")("a:ī a:ū", "अ:ई अ:ऊ", "Other colons stay literal");
+    transHelper("devanagari", "iast")("अइ अउ", "ai au", "IAST has no hiatus colon");
+    transHelper("iast", "devanagari")("a:i", "अ:इ", "IAST colon stays literal");
+    transHelper("iso", "devanagari", {skip_sgml : true})("<a:i>", "<a:i>", "Suspended region unchanged");
+});
+
 // -----------------------------------------------------------------------
 
 QUnit.module("Map cache");
