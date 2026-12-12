@@ -818,6 +818,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             data = data.replace(/\.h/g, "");
             data = data.replace(/\\([^'`_]|$)/g, "##$1##");
         }
+        if (from === "gurmukhi") {
+            // Addak (U+0A71) doubles the next consonant; an aspirate doubles
+            // as its unaspirated counterpart, e.g. ੱਖ = ਕ੍ਖ.
+            const unaspirated = {"ਖ" : "ਕ", "ਘ" : "ਗ", "ਛ" : "ਚ", "ਝ" : "ਜ", "ਠ" : "ਟ", "ਢ" : "ਡ", "ਥ" : "ਤ", "ਧ" : "ਦ", "ਫ" : "ਪ", "ਭ" : "ਬ"};
+            data = data.replace(/\u0A71([\u0A15-\u0A39\u0A59-\u0A5E])/g, (_, c) => (unaspirated[c] || c) + "\u0A4D" + c);
+        }
         if (from === "tamil_superscripted") {
             // Move the digit from after to before a vowel mark / virama. The multi-character
             // marks that end in a digit (ṛ, ḷ, anusvara...) are kept as they are.
