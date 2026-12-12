@@ -750,6 +750,12 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
         return buf.join("");
     };
 
+    /** Characters that may sit between a Tamil consonant and its superscript digit (single-character marks only). */
+    const tamilSuperscriptMarks = function () {
+        const scheme = schemes["tamil_superscripted"];
+        return Object.values(scheme["vowel_marks"]).filter((x) => x.length === 1).join("") + scheme["virama"]["्"] + "॒॑";
+    };
+
     /**
      * Transliterate from one script to another.
      *
@@ -813,9 +819,14 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             data = data.replace(/\\([^'`_]|$)/g, "##$1##");
         }
         if (from === "tamil_superscripted") {
-            const pattern = "([" + Object.values(schemes["tamil_superscripted"]["vowel_marks"]).join("") + schemes["tamil_superscripted"]["virama"]["्"] + "॒॑" + "]+)([²³⁴])";
-            data = data.replace(new RegExp(pattern, "g"), "$2$1");
-            console.error("transliteration from tamil_superscripted not fully implemented!");
+            // Move the digit from after to before a vowel mark / virama. The multi-character
+            // marks that end in a digit (ṛ, ḷ, anusvara...) are kept as they are.
+            const marks = tamilSuperscriptMarks();
+            const keep = Object.values(schemes["tamil_superscripted"]["vowel_marks"]).concat(
+                Object.values(schemes["tamil_superscripted"]["vowels"]),
+                Object.values(schemes["tamil_superscripted"]["yogavaahas"])).filter((x) => x.length > 1 && /[²³⁴]$/.test(x));
+            const pattern = "(" + keep.join("|") + ")|([" + marks + "]+)([²³⁴])";
+            data = data.replace(new RegExp(pattern, "g"), (m, kept, mk, digit) => kept ? kept : digit + mk);
         }
 
         const fromShortcuts = schemes[from]["shortcuts"];
@@ -851,7 +862,8 @@ function exportSanscriptSingleton (global, schemes, devanagariVowelToMarks) {
             }
         }
         if (to === "tamil_superscripted") {
-            const pattern = "([²³⁴])([" + Object.values(schemes["tamil_superscripted"]["vowel_marks"]).join("") + schemes["tamil_superscripted"]["virama"]["्"] + "॒॑" + "]+)";
+            // The ṛ-type vowel marks contain a digit themselves, so only single-character marks are listed.
+            const pattern = "([²³⁴])([" + tamilSuperscriptMarks() + "]+)";
             result = result.replace(new RegExp(pattern, "g"), "$2$1");
         }
 
