@@ -29,7 +29,6 @@ const PROGRAM = "js/sanscript";
 const NUKTA = "a lone nukta has no mapping";
 
 const KNOWN_FAILURES = {
-    "to Tests Capitalized ISO | iso"                                                          : "capitalised ISO input is mis-tokenised",
     "to Tests nuTka | oriya"                                                                  : NUKTA,
     "to Tests nuTka | gujarati"                                                               : NUKTA,
     "to Tests nuTka | assamese"                                                               : NUKTA,

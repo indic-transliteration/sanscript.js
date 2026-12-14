@@ -76,10 +76,22 @@ You can tweak the transliteration function by passing an `options` object:
 ```js
 { itrans : { "A" : "aa", "I" : "ii", "U" : "uu", "j~n" : "GY" } }
 ```
+## Benchmarks
+
+Measured on Linux x86_64 (~1.5 s timed loops, warm caches, `nice -n 19`; Python 3.12 / Node v20.16.0):
+
+| Case | Python (pure) | JS (pure) | Py → Rust (PyO3) | JS → Rust (WASM) | Rust native |
+|---|---:|---:|---:|---:|---:|
+| HK → Devanagari (short) | 50.1 µs | 6.4 µs | 3.34 µs | 3.31 µs | **0.77 µs** |
+| Devanagari → ISO (short) | 61.5 µs | 10.4 µs | 4.83 µs | 5.21 µs | **2.29 µs** |
+| Devanagari → Bengali (short) | 38.0 µs | 7.1 µs | 3.79 µs | 3.75 µs | **1.23 µs** |
+| HK → Devanagari (~2,600 chars) | 2,307 µs | 499 µs | 40.6 µs | 84.8 µs | **30.6 µs** |
+| Mixed cycle (5 pairs) | 49.0 µs | 8.1 µs | 4.46 µs | 4.54 µs | **1.63 µs** |
+
 ## Contributing
 
-1. Check out repo from github.
-2. Install package dependencies with `npm install`
+1. Check out repo from github and install Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`).
+2. Install package dependencies and build `sanscript.js` (compiles `rust-wasm` to WebAssembly and inlines it) with `npm install`.
 
 Please note that schemes are in a different repo as a separate package dependency, which you can find in [common_maps](https://github.com/indic-transliteration/common_maps) repo.
 
