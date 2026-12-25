@@ -1,6 +1,6 @@
 {
   "name": "@indic-transliteration/sanscript",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Sanscript is a transliteration library for Indian languages (WebAssembly Rust core with thin JS wrapper). It supports the most popular Indian scripts and several different romanization schemes.",
   "main": "sanscript.js",
   "types": "./types/sanscript.d.ts",

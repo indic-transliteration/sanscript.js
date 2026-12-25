@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-sanscript = "0.3"
+sanscript = "0.3.5"
 
 [profile.release]
 lto = true
